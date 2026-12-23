@@ -1,0 +1,189 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>零点站 · 如果我们走散了</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffedd3;background:#101426;font:16px/1.7 system-ui}canvas{display:block}header,article,footer{position:fixed;z-index:1}header{left:3%;top:3%;text-shadow:0 2px 6px #000;background:#10152acc;padding:10px 18px;border-radius:14px;max-width:76%}footer{right:2%;top:3%}article{bottom:4%;left:50%;transform:translateX(-50%);background:linear-gradient(110deg,#10162bfa,#212344ed);width:min(760px,95%);border:1px solid #ddaf7477;border-radius:18px;padding:20px 28px;box-shadow:0 12px 48px #05031299;max-height:85vh;overflow:auto}h2{font:600 25px serif;letter-spacing:3px;margin:5px 0}p{white-space:pre-line;margin:10px 0}button,a{display:inline-block;text-decoration:none;font:inherit;cursor:pointer;padding:8px 14px;color:#ffe5b6;border:1px solid #dcb88277;background:#242541;border-radius:10px;margin:4px}button:hover,button:focus{background:#fed693;color:#24223a}small{color:#81e2db;letter-spacing:2px}b{color:#ffca75}#note{color:#9ef2da}#map{position:fixed;bottom:3%;left:3%;background:#10152acc;padding:8px 16px;border-radius:12px}
+</style>
+<header id="hud"></header><footer><button id="pause">暂停</button><a href="./">离开</a></footer>
+<div id="map" hidden></div><article id="box"><small id="tag"></small><h2 id="title"></h2><p id="body"></p><div id="actions"></div></article>
+<script src="./package/build/three.min.js"></script><script>
+const $=x=>document.getElementById(x),T=THREE
+if(location.protocol==='file:')document.querySelector('a').href='index.html'
+let r
+try{r=new T.WebGLRenderer({antialias:true})}catch(e){$('title').textContent='请启用浏览器硬件加速后再进入零点站';throw e}
+document.body.append(r.domElement)
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,1,.1,135),cube=new T.BoxGeometry(),orb=new T.SphereGeometry(1,16,12),cone=new T.ConeGeometry(1,1,8)
+function mesh(parent,geo,c,x,y,z,w,h,d,bright=false){
+ const m=new T.Mesh(geo,bright?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c}))
+ m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m
+}
+const block=(...args)=>mesh(scene,cube,...args)
+function group(){let g=new T.Group();scene.add(g);return g}
+const blue=0x47e5ea,gold=0xffb555,red=0xff415c
+scene.background=new T.Color(0x171a39);scene.fog=new T.FogExp2(0x22244b,.039)
+scene.add(new T.HemisphereLight(0xe6efff,0x8f6999,1.8))
+let sun=new T.DirectionalLight(0xffce98,2);sun.position.set(6,10,5);scene.add(sun)
+onresize=()=>{r.setPixelRatio(Math.min(devicePixelRatio,1.6));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};onresize()
+mesh(scene,orb,0xffdeb0,0,12,-49,5,5,5,true)
+for(let j=0;j<100;j++){
+ let x=(j%2?1:-1)*(9+Math.random()*21),z=12-Math.random()*65,h=3+Math.random()*16
+ block(0x303459,x,h/2-6,z,3,h,3)
+ for(let a=0;a<4;a++)block(j%3?gold:blue,x,h-7-a*1.5,z+1.51,1.5,.16,.04,true)
+}
+for(let j=0;j<35;j++){
+ block(0x414363,0,-.32,-j+3,11,.57,.98)
+ for(let k of [-1,1]){
+ block(0xe6bc7c,k*5.2,0,3-j,.13,.06,.94,true)
+ if(j%5===0){
+ block(0x353650,k*5.4,1.8,3-j,.14,3.6,.14)
+ block(0xffce80,k*5.4,3.6,3-j,.48,.86,.48,true)
+ }
+ }
+}
+for(let j=0;j<4;j++){
+ let z=-4-j*6
+ for(let k of [-1,1])block(0x263055,k*4.85,4.6,z,1.3,.23,.23)
+ for(let k of [-1,1])block(0x263055,k*5.45,2.3,z,.23,4.6,.23)
+}
+const train=group()
+mesh(train,cube,0x8c3949,0,1.5,-30,32,3.4,3)
+for(let j=-7;j<=7;j++)mesh(train,cube,0xffdc97,j*2,2,-28.47,1.45,1.26,.09,true)
+mesh(train,cube,0x16233a,0,1.3,-28.3,2.1,2.8,.18)
+function human(x,c){
+ let g=group();g.position.set(x,0,0)
+ mesh(g,cone,c,0,.69,0,.48,1.25,.48)
+ mesh(g,orb,0xffcca2,0,1.29,0,.35,.37,.34)
+ mesh(g,orb,0x262039,0,1.44,-.09,.38,.36,.36)
+ mesh(g,cube,c,0,1,0,.79,.14,.72,true)
+ for(let s of [-1,1]){
+ mesh(g,orb,0x16172c,s*.13,1.27,.32,.035,.047,.035)
+ mesh(g,orb,0x131931,s*.17,.13,0,.13,.15,.18)
+ }
+ return g
+}
+const players=[human(-1,gold),human(1,blue)],guard=human(1.6,0xa05eae)
+guard.position.z=-26;mesh(guard,cube,0x462948,0,1.8,0,1,.25,.88)
+const cat=group();cat.position.set(-4,0,-12)
+for(let k of [-1,1]){
+ mesh(cat,cone,0xffebe1,k*.2,1,0,.17,.36,.16)
+ mesh(cat,orb,0x141433,k*.13,.73,.32,.04,.06,.04)
+}
+mesh(cat,orb,0xfff9dd,0,.7,0,.35,.35,.32);mesh(cat,orb,0xfff9dd,0,.32,0,.28,.34,.25)
+let evidence=block(gold,4,.85,-19,.76,.5,.09,true)
+const pads=[block(gold,-2,.04,-26,1.8,.12,2,true),block(blue,2,.04,-26,1.8,.12,2,true)]
+const traps=[5,9,15,22].map((z,j)=>{
+ let m=block(red,0,.15,-z,3,.23,1.05,true)
+ return m
+})
+let state={},run=false,keys={},time=0,notice='',until=0,prev=0,saveKey='drift.station.1',checkpoint
+function dialog(label,title,text,options){
+ run=false;keys={};$('box').hidden=false;$('map').hidden=true;$('pause').hidden=true
+ $('tag').textContent=label;$('title').textContent=title;$('body').textContent=text
+ $('actions').replaceChildren()
+ for(let [name,fn] of options){let b=document.createElement('button');b.textContent=name;b.onclick=fn;$('actions').append(b)}
+}
+function intro(){
+ $('hud').textContent='零 点 站　 /　 23 : 58'
+ let opts=[['独自冒险 · 同伴跟随',()=>start(false)],['双人同屏 · 共用键盘',()=>start(true)]]
+ try{let saved=JSON.parse(localStorage.getItem(saveKey));if(saved?.phase)opts.push(['读取上次分支',()=>restore(saved)])}catch{}
+ dialog('番外　01　 /　 午夜列车','车上已经有一个你','隔着车窗，你看见恋人坐在最后一排，正给你打电话。\n可此刻，你牵着的那只手也在发抖。\n“别接。”身旁的人说，“上一次你接了，我们就又回到了这里。”',opts)
+}
+function start(duo){
+ state={duo,cat:false,proof:false,trust:0,phase:'phone'}
+ dialog('来电　 /　 明天的你','铃声响到第三遍','听筒里传来你自己的声音：“别让检票员看见你的脸。把电话交给你身边的人。”',[['开免提，一起听',()=>{state.trust=1;route()}],['偷偷录下声音，挂断',()=>{state.tape=true;route()}]])
+}
+function route(){state.cat=false;state.proof=false;
+ dialog('小橘　 /　 逃票指南','别踩红光',state.tape?'录音末尾藏着一声猫叫。小橘把一张站台图塞进你手里。':'“这已经是第七次了。”同伴摊开掌心，上面有六道划痕。你们约好，这次不松手。',[
+ ['穿过巡逻区 · 躲避移动红灯 / 48 秒',()=>prepare(0)],
+ ['走断电隧道 · 等红线熄灭 / 60 秒',()=>prepare(1)]])
+}
+function prepare(path){
+ Object.assign(state,{path,left:path?60:48,phase:'run'})
+ if(state.tape)state.left+=6
+ checkpoint={...state};save(checkpoint);restore(checkpoint)
+}
+function save(data){try{localStorage.setItem(saveKey,JSON.stringify(data))}catch{}}
+function restore(data){
+ state={...data};checkpoint={...data}
+ if(state.phase==='final'){
+ players.forEach((g,j)=>g.position.set(j?2:-2,0,-26))
+ cat.visible=!state.cat;evidence.visible=!state.proof;finale();return
+ }
+ time=0;notice='';until=0
+ players.forEach((g,j)=>{g.userData={};g.position.set(j?1:-1,0,0)})
+ cat.visible=evidence.visible=true;train.position.x=0
+ dialog('站台　 /　 同行守则',state.path?'等红线熄灭再通过':'从红灯两侧绕过去',
+ '金色角色用 WASD 移动，空格冲刺。'+(state.duo?'蓝色角色用方向键移动，回车冲刺。':'蓝色同伴会自动跟随。')+'\n左侧救猫、右侧取金色车票各耗 5 秒，可直接略过。碰红光退回并扣 3 秒。\n到车门前站上同色地砖。'+(state.tape?'录音提供了额外 6 秒。':''),[['开始奔跑',resume],['重选路线',route]])
+}
+function resume(){run=true;keys={};$('pause').hidden=false;$('box').hidden=true;$('map').hidden=false}
+function pause(){if(run)dialog('暂停','钟停了','已拿到的物品仍在。',[['继续',resume],['重跑站台',()=>restore(checkpoint)],['回到序章',()=>location.reload()]])}
+$('pause').onclick=pause;onblur=pause
+onkeydown=e=>{
+ if(e.code==='Escape')pause()
+ if(!run)return
+ if(['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
+ keys[e.code]=true
+}
+onkeyup=e=>keys[e.code]=false
+function say(s){notice=s;until=time+2.2}
+function tick(dt){
+ time+=dt;state.left-=dt
+ traps.forEach((m,j)=>{
+ m.scale.x=state.path?10.6:3.65
+ m.position.x=state.path?0:Math.sin(time*1.8+j*2)*3
+ m.visible=!state.path||(time+j*.72)%3.2<1.85
+ m.material.color.setHex(state.path&&(time+j*.72)%3.2>1.45?0xff9164:red)
+ })
+ players.forEach((g,j)=>{
+ let p=g.position,u=g.userData
+ if(j&&!state.duo){
+ p.x+=(players[0].position.z<-24?2-p.x:players[0].position.x+.76-p.x)*dt*6
+ p.z+=(players[0].position.z-p.z)*dt*6;g.rotation.y=Math.PI;return
+ }
+ let [l,h,f,b,d]=j?['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter']:['KeyA','KeyD','KeyW','KeyS','Space']
+ let x=Number(!!keys[h])-Number(!!keys[l]),z=Number(!!keys[b])-Number(!!keys[f])
+ if(keys[d]&&!(u.cool>0)){u.cool=1.6;u.dash=.20}
+ u.cool=(u.cool||0)-dt;u.dash=(u.dash||0)-dt;u.safe=(u.safe||0)-dt
+ let speed=dt*(u.dash>0?11:4.3)/(Math.hypot(x,z)||1)
+ p.x=T.MathUtils.clamp(p.x+x*speed,-4.85,4.85);p.z=T.MathUtils.clamp(p.z+z*speed,-27,1)
+ if(x||z)g.rotation.y=Math.atan2(x,z)
+ p.y=u.dash>0?.28:(x||z)?.09*Math.abs(Math.sin(time*12)):0
+ if(u.safe<=0&&traps.some(m=>m.visible&&Math.abs(p.z-m.position.z)<.76&&Math.abs(p.x-m.position.x)<m.scale.x/2+.24)){
+ p.z+=2;state.left-=3;u.safe=1;say('被红光发现！退回两步　−3 秒')
+ }
+ for(let [item,key,msg] of [[cat,'cat','汤圆钻进你的背包。它叼着一把钥匙！'],[evidence,'proof','车票背面写着：乘客是记忆，检票员才是人。']]){
+ if(item.visible&&Math.hypot(p.x-item.position.x,p.z-item.position.z)<1.1){
+ state[key]=true;item.visible=false;state.left-=5;say(msg+'　−5 秒')
+ }
+ }
+ })
+ const ready=players.map((g,j)=>Math.hypot(g.position.x-pads[j].position.x,g.position.z+26)<1.13)
+ pads.forEach((m,j)=>m.material.color.setHex(ready[j]?0xffffff:j?blue:gold))
+ $('hud').innerHTML='<b>'+Math.max(0,Math.ceil(state.left))+' 秒</b>　'+(state.cat?'🐾 汤圆':'左侧 · 猫')+'　'+(state.proof?'✓ 车票':'右侧 · 票')+'<br><span id="note">'+(until>time?notice:'到车门前，金色站左边，蓝色站右边')+'</span>'
+ $('map').textContent='WASD + 空格冲刺　'+(state.duo?'方向键 + 回车冲刺　':'')+'Esc 暂停'
+ if(state.left<=0)dialog('循环　 /　 00 : 00','再一次错过','列车从你们之间穿过。掌心又多了一道划痕。',[['重试本段',()=>restore(checkpoint)],['换条路',route]])
+ else if(ready.every(Boolean)){state.phase='final';checkpoint={...state};save(state);finale()}
+}
+function finale(){
+ let opts=[['交出一段记忆，换两张票',()=>end('没有名字的旅客','你们一起上了车。天亮时，身边的人问：“你好，我是不是在哪儿见过你？”\n你把耳机分给对方一只，从第一首歌开始。')]]
+ if(state.cat)opts.push(['用汤圆的钥匙打开驾驶室',()=>end('猫咪列车长','驾驶室里没有司机，只有六只睡着的汤圆。第七只跳上控制台，踩下倒车键。你们回到了吵架前五分钟。这一次，谁先道歉？')])
+ if(state.tape)opts.push(['播放录音，揭穿检票员',()=>end('明天的来电','检票员摘下帽子。那是老去的你。你接过他的电话，终于明白开头那通电话该打给谁。')])
+ if(state.proof&&state.trust)opts.push(['把票撕成两半，一起留下',()=>end('第八个清晨','检票员低头看着碎票，慢慢变得透明。车里的两个人也笑着朝你们挥手。你们终于肯放走那段完美的回忆，和眼前这个会吵架、会迟到的人一起走出车站。')])
+ dialog('检票员　 /　 终点前一站','“车上坐着的，是你们最快乐的那一天。”','“我可以让你们回去。只要把第一次见面的记忆交给我。”\n'+(state.proof?'票根揭示了车上乘客的身份。':'你没有找到车票。')+(state.trust?'同伴把手伸向你。':'口袋里的录音还在响。'),opts)
+}
+function end(name,story){
+ try{sessionStorage.setItem('drift.memory',JSON.stringify({cat:state.cat}))}catch{}
+ $('hud').textContent='零点站　 /　 终'
+ dialog('终章　 /　 '+(state.path?'断电隧道':'巡逻区'),name,story,[['回到检票口',finale],['改写开头',()=>location.reload()]])
+}
+const look=new T.Vector3()
+r.setAnimationLoop(ms=>{
+ let dt=Math.min(.05,(ms-prev)/1000);prev=ms
+ if(run)tick(dt)
+ let [a,b]=players.map(g=>g.position),mid=(a.z+b.z)/2,spread=Math.abs(a.z-b.z)
+ let wide=Math.max(1,1.55/cam.aspect),back=8*wide+spread*.52
+ cam.position.set((a.x+b.x)*.14,6.2*wide+spread*.61,mid+back)
+ cam.lookAt(look.set(0,.5,mid-3))
+ cat.position.y=.13*Math.abs(Math.sin(ms/280));evidence.rotation.y=ms*.002
+ r.render(scene,cam)
+})
+intro()
+</script></html>
