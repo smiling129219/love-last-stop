@@ -1,0 +1,148 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>午夜环城 · 如果我们走散了</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 35% 26%,#283358,#100e20 78%);color:#f8efd9;font:15px/1.55 system-ui;min-height:100vh;display:grid;place-content:center;--size:min(92vh,65vw,890px);--sun:#ffb466;--sea:#70e6da}
+main{display:flex;align-items:center;gap:2vw;padding:12px}#board{width:var(--size);height:var(--size);display:grid;grid-template:repeat(7,1fr)/repeat(7,1fr);gap:4px;container-type:inline-size}button{font:inherit;cursor:pointer;color:inherit;border:1px solid #ffffff30;border-radius:10px;background:#343252;padding:8px 12px}button:hover{filter:brightness(1.3)}button:focus-visible{outline:2px solid white}button:disabled{opacity:.5;cursor:auto}.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2cqw;padding:0;border-top:4px solid var(--t);box-shadow:0 3px #0b0f22;background:linear-gradient(#343b60,#212541)}.tile em{font:3.4cqw/1 system-ui;color:var(--t)}.tile small{font-size:1.65cqw;color:#f2d6a5}.tile i{position:absolute;bottom:2%;width:4cqw;height:4cqw;border:2px solid white;border-radius:50%;background:var(--sun);box-shadow:0 0 12px var(--sun);left:7%;color:#241a33;font:bold 2.3cqw system-ui}.tile i+ i,.tile .second{background:var(--sea);left:auto;right:7%;box-shadow:0 0 12px var(--sea)}.lit{outline:2px solid #ffeda9;z-index:2}.tile strong{position:absolute;right:4%;top:0;color:var(--owner);font-size:1.8cqw}
+section{grid-area:2/2/7/7;position:relative;overflow:hidden;border-radius:22px;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(#151c39,#534674 65%,#ff9775);isolation:isolate}svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}h1{font:700 6cqw serif;letter-spacing:1cqw;margin:1cqw}#phase{color:#ffddaa;letter-spacing:.38cqw;font-size:2cqw}#dice{font:10cqw/1 system-ui;color:#fff3cf}#turn{font-size:2.4cqw;margin:1cqw}#action{display:flex;flex-wrap:wrap;justify-content:center;gap:1cqw;max-width:94%}#action button{font-size:2.25cqw;padding:1cqw 2cqw}#action button:first-child{background:#ffda94;color:#231633;font-weight:bold}#story{max-width:89%;font-size:2.15cqw;min-height:7cqw;margin:1cqw;text-shadow:0 1px 5px #100b26}aside{width:min(29vw,355px);display:grid;gap:10px}article,details{background:#161a32d9;padding:13px;border:1px solid #ffffff1f;border-radius:14px}article b{color:var(--c,#f5c691)}.active{border-color:var(--c)}summary{cursor:pointer}#log{font-size:13px;color:#c9cbe5;white-space:pre-line}nav{display:flex;gap:6px}nav button{flex:1;font-size:13px}#inspect{min-height:65px;color:#ffe1ab}#log,details{max-height:17vh;overflow:auto}
+@media(max-width:850px){body{--size:min(96vw,75vh);display:block}main{flex-direction:column;padding:8px}aside{width:var(--size);grid-template-columns:1fr 1fr;font-size:13px}aside>*:nth-child(n+3){grid-column:1/-1}#board{gap:2px}.tile{border-radius:5px;font-size:2.35cqw}.tile small{font-size:2cqw}#story,#action button{font-size:2.75cqw}article{padding:8px}}
+</style>
+<main><div id="board"><section>
+<svg viewBox="0 0 500 500" preserveAspectRatio="none"><circle fill="#ffdfac" cx="394" cy="82" r="42"/><circle fill="#212645" cx="378" cy="70" r="40"/><g id="stars"></g><g id="sky"></g><path d="M0 457Q250 420 500 457V500H0" fill="#11152c"/><path d="M0 467Q250 430 500 467" fill="none" stroke="#e8be84" stroke-width="3"/></svg>
+<div id="phase"></div><h1>午夜环城</h1><div id="turn"></div><div id="dice">⚄</div><div id="story"></div><div id="action"></div>
+</section></div>
+<aside><article id="p0" style="--c:var(--sun)"></article><article id="p1" style="--c:var(--sea)"></article>
+<article id="inspect">点任意地块，查看地契与租金。</article>
+<article><b>环城快报</b><div id="log"></div></article>
+<details><summary>玩法与结局</summary>顺时针前进，每人 12 回合，经过起点得 200。落在空地可以买下，落在自己的地上可升级到三级。凑齐同色三块地，租金翻倍。资产按现金加地价及升级支出计算。现金为负即破产。<br>每人有两次改点机会，每次可将本次点数加一或减一。选中地块可预览距离。<br>在车站买票，或放弃一次收租换票。每人两张票就能一起逃离，否则按资产决胜。单人模式的对手是规则控制的汤圆。</details>
+<nav><button onclick="chapter('home')">返回标题</button><button onclick="location.reload()">模式选择</button></nav></aside></main>
+<script>
+const $=id=>document.getElementById(id),key='drift.city.1'
+for(let j=0;j<70;j++)$('stars').innerHTML+='<circle cx="'+Math.random()*500+'" cy="'+Math.random()*360+'" r="'+Math.random()*1.6+'" fill="#ffebbb"/>'
+for(let j=0;j<16;j++){
+ let h=30+Math.random()*70
+ $('sky').innerHTML+='<rect x="'+j*32+'" y="'+(455-h)+'" width="32" height="'+h+'" fill="#27233e"/><rect x="'+(j*32+8)+'" y="'+(465-h)+'" width="8" height="10" fill="#ffd191"/>'
+}
+const names='零点站 糖果铺 雨巷 来信 花店 钟楼 售票亭 码头 海塔 风暴 鱼市 来信 月台 茶室 画院 来信 剧场 风暴 售票亭 书局 旅馆 来信 星台 风暴'.split(' ')
+const plots=[1,2,4,7,8,10,13,14,16,19,20,22]
+const colors=['#f89daf','#71e2dc','#c3a3ff','#ffbf69']
+const tiles=names.map((name,i)=>{
+ let j=plots.indexOf(i),group=Math.floor(j/3),cost=140+20*j
+ let el=document.createElement('button');el.className='tile';el.onclick=()=>inspect(i)
+ let x=i<=6?i:i<=12?6:i<=18?18-i:0,y=i<=6?0:i<=12?i-6:i<=18?6:24-i
+ el.style.gridArea=(y+1)+' / '+(x+1);el.style.setProperty('--t',colors[group]||'#e9d6a3');$('board').append(el)
+ return {name,i,el,group,cost,icon:j>=0?'⌂':i===0?'⚑':i===5?'◷':i%6===0?'▣':name==='来信'?'✉':'ϟ'}
+})
+let s,saved,busy=false
+try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+function fresh(bot){
+ return {bot,turn:0,p:[0,1].map(j=>({name:j?(bot?'汤圆':'月影'):'灯火',pos:0,money:900,tickets:0,mods:2})),land:tiles.map(()=>({own:-1,lv:0})),log:['午夜钟响，旅馆变成了一座没有出口的城市。']}
+}
+s=fresh(false)
+const who=()=>s.turn%2,me=()=>s.p[who()],land=i=>s.land[i],auto=()=>s.bot&&who()===1
+function rent(i){
+ let a=land(i),t=tiles[i],full=a.own>=0&&tiles.filter(v=>v.group===t.group).every(v=>land(v.i).own===a.own)
+ return Math.round(t.cost*.36)*Math.max(1,a.lv)*(full?2:1)
+}
+function worth(j){return s.p[j].money+plots.reduce((v,i)=>v+(land(i).own===j?tiles[i].cost+(land(i).lv-1)*100:0),0)}
+function inspect(i){
+ let t=tiles[i],a=land(i),d=(i-me().pos+24)%24
+ $('inspect').textContent=t.name+' · 前方 '+d+' 格　'+(t.group>=0?(a.own<0?'售价 '+t.cost:s.p[a.own].name+' 的 '+a.lv+' 级地产')+'，租金 '+rent(i):i===0?'经过得 200':i%6===0?'花 160 买一张车票':i===5?'校准骰子，改点次数 +1':t.name==='来信'?'抽取随机事件':'损失 90，或花一次改点机会避险')
+}
+function paint(){
+ tiles.forEach(({el,i,name,icon,cost,group})=>{
+ let a=land(i)
+ el.classList.toggle('lit',me().pos===i)
+ el.style.setProperty('--owner',a.own===0?'var(--sun)':'var(--sea)')
+ el.style.background=a.own<0?'':a.own?'#174e56':'#693e33'
+ el.innerHTML='<em>'+icon+'</em>'+name+'<small>'+(group>=0?(a.lv?'租 '+rent(i):cost):i===0?'+200':i%6===0?'160':i===5?'+1':'　')+'</small>'+(a.lv?'<strong>'+'◆'.repeat(a.lv)+'</strong>':'')
+ s.p.forEach((p,j)=>{if(p.pos===i)el.innerHTML+='<i class="'+(j?'second':'')+'">'+(j?'月':'灯')+'</i>'})
+ })
+ s.p.forEach((p,j)=>{
+ let el=$('p'+j);el.classList.toggle('active',who()===j)
+ el.innerHTML='<b>'+p.name+'　现金 '+p.money+'</b><br>资产 '+worth(j)+' · 地产 '+s.land.filter(a=>a.own===j).length+'<br>车票 '+p.tickets+'/2　改点 '+p.mods+' 次'
+ })
+ $('phase').textContent='第四章　/　第 '+(1+Math.floor(s.turn/2))+' 轮 · 共 12 轮'
+ $('turn').textContent=me().name+' 的回合'
+ $('log').textContent=s.log.slice(-4).reverse().join('\n')
+}
+function show(text,opts=[],pick=-1){
+ paint();$('story').textContent=text;$('action').replaceChildren()
+ if(pick>=0&&auto()){setTimeout(opts[pick][1],520);return}
+ opts.forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('action').replaceChildren();fn()};$('action').append(b)})
+}
+function note(msg){s.log.push(me().name+' · '+msg)}
+function begin(){
+ try{localStorage.setItem(key,JSON.stringify(s))}catch{}
+ $('dice').textContent='⚄';inspect(me().pos)
+ show(s.turn?s.log.at(-1):'集齐每人两张票，或在午夜成为全城首富。',[['掷骰子',roll]],0)
+}
+const wait=ms=>new Promise(f=>setTimeout(f,ms))
+async function roll(){
+ show('骰子滚动中…')
+ for(let j=0;j<7;j++){$('dice').textContent='⚀⚁⚂⚃⚄⚅'[Math.floor(Math.random()*6)];await wait(65)}
+ let d=1+Math.floor(Math.random()*6);$('dice').textContent='⚀⚁⚂⚃⚄⚅'[d-1]
+ let ds=me().mods?[d,d-1,d+1].filter(v=>v>0):[d]
+ const score=v=>{let i=(me().pos+v)%24;return i%6===0&&i&&me().tickets<2?8:land(i).own===0?-5:tiles[i].group>=0?4:0}
+ let best=ds.reduce((a,b)=>score(a)>=score(b)?a:b)
+ show('掷出 '+d+' 点。改变点数消耗一次改点。',ds.map(v=>[v+' 步 · '+tiles[(me().pos+v)%24].name,()=>{if(v!==d)me().mods--;move(v)}]),ds.indexOf(best))
+}
+async function move(d){
+ show('沿环城线前进…')
+ for(let j=0;j<d;j++){
+ me().pos=(me().pos+1)%24
+ if(!me().pos){me().money+=200;note('经过零点站 +200')}
+ paint();await wait(165)
+ }
+ arrive()
+}
+function arrive(){
+ let p=me(),i=p.pos,a=land(i),t=tiles[i],q=s.p[1-who()]
+ inspect(i)
+ if(!i)return finish('钟声敲响，领取了过站奖励。')
+ if(i===5){p.mods++;return finish('修好怀表，改点次数 +1。')}
+ if(i%6===0){
+ if(p.tickets>=2||p.money<160)return finish('候车室短暂休息。')
+ return show('买下一张离开循环的车票？',[['买票 −160',()=>{p.money-=160;p.tickets++;finish('买到一张票。')}],['保留现金',()=>finish('错过列车。')]],0)
+ }
+ if(t.name==='来信'){
+ let j=Math.floor(Math.random()*5)
+ if(j===0)p.money+=160
+ if(j===1)p.mods+=2
+ if(j===2){p.money+=60;q.money+=60}
+ if(j===3)p.money-=70
+ if(j===4){if(p.tickets<2)p.tickets++;else p.money+=100}
+ return finish(['小橘送来遗产 +160','找到备用怀表，改点 +2','街头合奏，两人各得 60','旅馆追收七年前的房费 −70','捡到一张旧票，满票可兑 100'][j])
+ }
+ if(t.name==='风暴'){
+ let pay=()=>{p.money-=90;finish('暴雨修缮费 −90')}
+ if(!p.mods)return pay()
+ return show('暴雨淹没了街道。',[['改点 −1 避险',()=>{p.mods--;finish('绕开了风暴。')}],['支付 90',pay]],0)
+ }
+ if(a.own<0||a.own===who()){
+ let price=a.lv?100:t.cost
+ if(a.lv===3||price>p.money)return finish(a.lv===3?'巡视满级地产。':'现金不足，路过'+t.name)
+ return show(t.name+' · '+(a.lv?'翻修提升租金':'首次开张，基础租金 '+rent(i)),[[(a.lv?'升级':'买下')+' −'+price,()=>{p.money-=price;a.own=who();a.lv++;finish(t.name+' 升至 '+a.lv+' 级')}],['路过',()=>finish('路过'+t.name)]],p.money-price>=100?0:1)
+ }
+ let fee=rent(i)
+ const pay=()=>{p.money-=fee;q.money+=fee;finish('向'+q.name+'支付租金 '+fee)}
+ if(q.tickets>=2)return pay()
+ let options=[['收租 '+fee,pay],['免租换票',()=>{q.tickets++;finish(q.name+'免去租金，获得一张车票。')}]]
+ show('轮到房东 '+q.name+' 决定，收租还是免租为自己换一张票？',options)
+ if(s.bot&&a.own===1){$('action').replaceChildren();setTimeout(options[fee>145&&q.money<300?0:1][1],550)}
+}
+function finish(msg){
+ note(msg)
+ let free=s.p.every(p=>p.tickets>=2),broke=s.p.findIndex(p=>p.money<0)
+ if(free||broke>=0||s.turn===23){
+ try{localStorage.removeItem(key)}catch{}
+ let winner=broke>=0?1-broke:worth(0)===worth(1)?-1:+(worth(1)>worth(0))
+ show(free?'四张票拼成一把钥匙。你们一起走出城市，钟终于跳到了 00:01。':(broke>=0?s.p[broke].name+'破产。':'午夜封盘。')+(winner<0?'两人资产相同，共同接管城市。':s.p[winner].name+'成为新城主。'),[['再来一局',()=>location.reload()],['返回标题',()=>chapter('home')]])
+ $('turn').textContent=free?'双人结局 · 午夜之后':'资产结算';return
+ }
+ s.turn++;begin()
+}
+let opts=[['双人轮流玩',()=>begin()],['挑战汤圆',()=>{s.bot=true;begin()}]]
+if(saved?.p&&saved?.land)opts.push(['继续上局',()=>{s=saved;begin()}])
+show('逃脱登记表上多出的第三个人，买下了整座城市。你们只有十二轮时间，赎回离开的权利。',opts)
+$('turn').textContent='双人同屏　/　单人对战'
+</script></html>
+
