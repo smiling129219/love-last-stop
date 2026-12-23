@@ -1,0 +1,140 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>如果我们走散了</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff6df;background:#131731;font:16px/1.7 "Microsoft Yahei",sans-serif}canvas{position:fixed;inset:0;z-index:0;touch-action:none}main,section,aside{position:fixed;background:#10132bba;border:1px solid #ffe6be44;backdrop-filter:blur(14px);border-radius:20px;padding:22px}main{max-height:94vh;overflow:auto;top:50%;transform:translateY(-50%);left:6vw;width:min(390px,88vw)}h1,h2{font-family:serif;letter-spacing:.09em;margin:12px 0}small{letter-spacing:.15em;color:#ffda98}button,input{font:inherit;border:1px solid #ffe6be55;border-radius:10px;background:#ffffff12;color:inherit;padding:7px 12px;margin:4px 2px;max-width:100%}button{cursor:pointer;touch-action:none;user-select:none}button:hover,.gold{background:#ffdfaa;color:#302339}input{width:58%}section{bottom:3%;left:3%;width:min(520px,94vw)}aside{right:3%;top:3%;width:min(330px,94vw);max-height:38vh;overflow:auto;font-size:14px}p{margin:8px 0}#log{white-space:pre-wrap;overflow-wrap:anywhere}#hint{color:#98ede5}#pad button{min-width:46px}#err{color:#ffaf99}@media(max-width:650px){section,aside{padding:10px;font-size:13px}h2{margin:0}aside{max-height:26vh}}
+
+main,section,aside{z-index:2}section{padding:12px 18px;width:min(460px,94vw);font-size:14px}h2{margin:0;font-size:18px}
+@media(max-height:640px){section{bottom:0;padding:5px;font-size:12px}aside{max-height:24vh}button{padding:3px 7px}}
+
+#voices{position:fixed;z-index:4;left:2%;top:2%;width:min(300px,26vw);font-size:14px;background:#11152bdd;border:1px solid #ffdd9966;border-radius:16px;padding:12px}
+#voices button{padding:3px 8px;font-size:13px}
+#voices p{line-height:1.55}
+#voices summary{cursor:pointer;color:#ffdb97}
+#voices{max-height:44vh;overflow:auto}
+@media(max-width:1050px){#voices{width:44vw;max-height:21vh}aside{width:44vw;max-height:21vh}}
+</style>
+<details id="voices" hidden open><summary>未投递的信 · 点击角色交谈</summary><button onclick="talk(0)">白猫 · 汤圆</button><button onclick="talk(1)">邮差 · 小橘</button><p id="line"></p><div id="options"></div><small id="stamp"></small></details>
+<main id="home"><small>IF WE DRIFT APART　 /　01</small><h1>如果我们走散了</h1><button class="gold" onclick="location.href='./station.html'">新冒险 · 零点站 ↗</button><br>第一章　·　微光
+<p>凌晨两点，一封信从窗缝挤了进来。<br>收件人是你，邮戳却来自明天。</p>
+<button class="gold" onclick="begin('new')">创建房间 · 现实</button><button onclick="begin('demo')">单人体验</button><br>
+<input id="code" placeholder="六位邀请码" maxlength="6"><button onclick="begin('join')">进入梦境</button><div id="err"></div></main>
+<section hidden id="panel"><small id="badge"></small><h2 id="chapter"></h2><div id="story"></div><div id="pad"></div><div id="hint"></div><button hidden id="swap" onclick="i=1-i;draw()">切换世界 ⇄</button><button onclick="location.reload()">回到标题</button></section>
+<aside hidden id="chat"><small>白猫与信笺　·　方向键散步</small><div id="log"></div><form id="form"><input id="msg" placeholder="写给对方" maxlength="80"><button>寄出</button><button type="button" onclick="cat()">问白猫</button></form><div id="reply"></div></aside>
+<script src="./package/build/three.min.js"></script><script src="./scene.js"></script><script>
+const $=x=>document.getElementById(x)
+let votes=[null,null],speaker=0,seen=-1
+const script=[
+['嘘！别让邮差看见我爪子上的墨。你先去梦里看一眼，星星在替那个人敲门。','挂号信一封！收件人是“我最想见的人”。怪了，下面怎么还有个猫爪印？'],
+['我只改了五个字！原来写着“明天再说”。你们俩每次吵架都写这五个字。','灯一亮，信封里掉出两张车票。同一班车，同一排座位，怎么谁也没上车？'],
+['那天我钻进了车底。你们一个趴在左边，一个趴在右边，都以为对方先走了。','风铃是我从站台捡的。摇起来听听——两个人喊的都是“汤圆，出来！”'],
+['好吧，我一直躲在售票亭吃烤肠。你们却在雨里找了我一夜。那首曲子，是你们一起哼给我听的。','花开了，信纸上浮出两行一模一样的字：“我回去找过你。”要怎么回信？'],
+['我把两张车票粘好啦。还有，我想申请一个靠窗的位置。','末班车就要进站。趁门还开着，选好回信，再牵住对方。'],
+['这次我坐中间。放心，烤肠我自己带了。','签收成功。两位乘客，一只猫。超重的那袋烤肠另收邮费。']]
+const endings=['没写完的信','同一盏灯','迟到的旅行','两个目的地']
+function stamp(){
+ $('stamp').textContent=votes.map((v,j)=>(j?'梦':'灯')+' · '+(v===null?'未落笔':v?'去旅行':'回家')).join('　')
+}
+function talk(id){
+ if(!paired)return
+ speaker=id;$('voices').open=true;window.bounce?.(id);tone(id?4:2)
+ $('line').textContent=(id?'小橘　':'汤圆　')+script[n][id]
+ const opts=$('options');opts.replaceChildren()
+ function add(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;opts.append(b)}
+ if(n<5){
+ add(id?'检查邮包':'摸摸头',()=>{
+ $('line').textContent=id?['邮包里有两张被雨泡皱的票，还有半根烤肠。','票背画着同一盏红灯。有人用铅笔把它圈了两次。','一枚猫牌。背面刻着两个电话号码。','两张票的日期都变成了今天。','小橘偷偷给猫补了一张儿童票。'][n]:['呼噜……汤圆伸爪盖住信封上的涂改痕迹。','一抖耳朵，掉出半张车票。','汤圆把湿漉漉的脑袋埋进你的手心。','它悄悄把最后一口烤肠推给你。','它用尾巴勾住了你的手指。'][n]
+ window.bounce?.(id);tone(5)
+ })
+ if(n>=3)for(const v of [0,1])add(v?'一起旅行':'一起回家',async()=>{
+ if(demo)votes[i]=v
+ else if(!await send('vote',v)){ $('line').textContent='信还没寄出，再试一次。';return }
+ stamp();$('line').textContent=demo?'已签名。切换世界，可以替另一人也写一封。':'已签名。看看另一边会怎么选。'
+ })
+ }
+ stamp()
+}
+let i=1,n=0,c,k,demo=false,busy=false,seq='',hold=false,paired=false,ctx
+const puzzles=[
+['灯芯里的星','台灯有四档亮度。按梦中星星闪过的顺序调灯。','水面倒映三颗星，依次闪了三下、一下、两下。','312'],
+['迟到的风铃','灯亮了。窗玻璃浮出四排雨痕，第二排、第四排、第一排依次滑落。','路灯下挂着四串风铃。敲出窗上的雨声。','241'],
+['长到月亮的花','风铃震开抽屉，里面是四包种子。按梦中花开的顺序播种。','河对岸的花从左往右编号。最右边先开，随后是第二朵、第三朵，最后是最左边。','4231'],
+['最后一小节','藤蔓爬上琴谱。第一音最低，第二音最高，第三音比最后一音低。四个音各响一次。','走过藤桥，尽头是一架旧琴。琴键从低到高编号，弹出对方找到的旋律。','1423']]
+function tone(j){if(!ctx)return;let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=[220,294,370,440,554,659][j];o.connect(g).connect(ctx.destination);g.gain.setValueAtTime(.06,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+2);o.start();o.stop(ctx.currentTime+2)}
+async function send(a,v){
+ if(busy)return false
+ busy=true
+ try{
+ let s=await (await fetch('/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,c,k,v})})).json()
+ if(!s.k)throw Error()
+ let change=n!==s.n||paired!==s.paired
+ if(s.votes){votes=s.votes;stamp()}
+ ;({n,i,c,k,paired}=s)
+ $('log').textContent=s.m.join('\n')
+ if(change)draw()
+ if(n===4)$('hint').textContent=s.both?'再靠近一点……':hold?'等对方伸手……':''
+ $('err').textContent=''
+ return true
+ }catch{$('err').textContent=$('hint').textContent='连接失败，请检查房间号或服务器。';return false}finally{busy=false}
+}
+async function begin(a){
+ if(location.protocol==='file:' && a!=='demo'){$('err').textContent='双人联机请双击同目录的 play.cmd。这里可直接选单人体验。';return}
+ ctx??=new AudioContext();ctx.resume();tone(1)
+ demo=a==='demo';c=$('code').value.trim()
+ if(demo){i=0;paired=true}else if(!await send(a))return
+ $('home').hidden=true;$('panel').hidden=$('chat').hidden=false
+ $('swap').hidden=!demo;draw()
+ if(!demo)setInterval(()=>send(hold?'hold':'poll'),260)
+ setInterval(()=>tone([1,3,4,2,3,1,5,4][Math.floor(Date.now()/1800)%8]),1800)
+}
+function draw(){
+ window.ending=votes.includes(null)?0:votes[0]!==votes[1]?3:votes[0]+1
+ $('voices').hidden=!paired
+ if(paired){if(seen!==n){seen=n;speaker=n%2}talk(speaker)}
+ if(typeof world==='function')world(i,n);seq='';$('pad').replaceChildren();$('hint').textContent=$('reply').textContent=''
+ $('badge').textContent=(demo?'独自排演':'房间 '+c)+(i?'　梦境':'　现实')+'　✦ '+Math.min(n,4)+'/4'
+ $('chapter').textContent=!paired?'等待入梦':n<4?puzzles[n][0]:n===4?'伸出手':'重逢'
+ $('story').textContent=!paired?'请对方打开同一服务器地址，输入上方房间号。':n<4?puzzles[n][1+i]:n===4?(demo?'按住空格或下方按钮，另一人会回应你。':'两人同时按住空格或下方按钮两秒。'):'原来，即使我忘记了整个世界，也还是会下意识地走向你。'
+ if(!paired)return
+ if(n===5){
+ $('chapter').textContent='重逢 · '+endings[window.ending]
+ $('story').textContent=['空白的信纸被折成一只小船。你们沿着水洼追它，终于笑着说出了那句“对不起”。','你们把车票折成灯罩。后来，每个晚归的雨夜，窗边总亮着一盏小灯。','列车穿过云海。汤圆第一次看见日出，郑重地把太阳认成了一颗煎蛋。','一张票写着回家，一张写着远方。你们坐到终点站，又一起慢慢走回家。'][window.ending]
+ }
+ if(n<4&&window.sceneReady){
+ const playing=i===n%2
+ $('story').textContent=playing?['点亮灯盏','敲响风铃','让花绽放','弹奏琴键'][n]+' · 点击场景中的物件，角色会走过去触发。':'观察发光顺序，从左往右数。点击任一物件可重播。'
+ $('hint').textContent=playing?(demo?'先切换世界查看光的顺序，再回来模仿。':'按对方看到的顺序操作。'):(demo?'记住顺序后切换世界。':'将顺序寄给对方。')
+ }else if(n<4&&i===n%2)for(let j=1;j<=4;j++){
+ let b=document.createElement('button');b.textContent=j;b.onclick=()=>press(j);$('pad').append(b)
+ }else if(n<4)$('hint').textContent='把线索告诉对方。'+(demo?'然后切换世界。':'')
+ if(n===4){let b=document.createElement('button');b.textContent='按住拥抱';b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hug()};b.onlostpointercapture=release;$('pad').append(b)}
+}
+async function press(j){
+ if(n>=4||i!==n%2||!paired)return
+ if(busy){$('hint').textContent='正在同步，请再点一次。';return}
+ tone(j);seq+=j;$('hint').textContent=seq.split('').join(' · ')
+ if(seq.length===puzzles[n][3].length){
+ if(seq!==puzzles[n][3]){$('hint').textContent+='　回声散了，再试一次。';seq='';return}
+ if(demo){$('hint').textContent='✦ 回声已抵达！';n++;draw()}else if(!await send('solve',seq))seq=''
+ }
+}
+let timer
+function hug(){if(n!==4||hold)return;hold=true;if(demo)timer=setTimeout(()=>{n++;draw()},1900)}
+function release(){clearTimeout(timer);if(hold&&!demo)send('release');hold=false}
+onblur=release
+onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();hug()}}
+onkeyup=e=>{if(e.code==='Space')release()}
+$('form').onsubmit=async e=>{e.preventDefault();let v=$('msg').value.trim();if(v&&(demo||await send('say',v))){if(demo)$('log').textContent=v;$('msg').value=''}}
+function cat(){
+ let v=$('msg').value
+ $('reply').textContent='白猫 · '+(/在哪|谁|为什么/.test(v)?'你们在同一场雨的两边。试着把看见的东西写给对方。':n<4?(/答案|不会/.test(v)?'爪印是 '+puzzles[n][3]:['记住星星亮起的位置。','雨痕的排数就是风铃编号。','最右边是四号。','先确定两端的音，再比较剩下两个。'][n]):'这次，别松手。')
+}
+if(!document.querySelector('canvas')){
+ const warning=document.createElement('div')
+ warning.style='position:fixed;top:5px;left:5px;background:#141830;padding:8px;max-width:50%'
+ warning.textContent=window.THREE?'3D 画面加载失败，请开启浏览器硬件加速后重启浏览器。':'缺少 3D 资源，请保留 package 文件夹。'
+ document.body.append(warning)
+}
+</script></html>
+
+
+
+
